@@ -76,6 +76,14 @@ function FreshScroll() {
   const movedLabel = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(true);
 
+  const onScrollDelta = useEffectEvent((current: number, last: number) => {
+    const delta = current - last;
+    markMoved(movedLabel, delta);
+    if (Math.abs(delta) < THRESHOLD) return last;
+    applyVisibility(current, delta, setVisible);
+    return current;
+  });
+
   useEffect(() => {
     const el = scrollerRef.current;
     if (!el) return;
@@ -83,20 +91,13 @@ function FreshScroll() {
     markSubs(subsRef, subsLabel);
 
     let lastScrollY = el.scrollTop;
-
-    const handleScroll = () => {
-      const current = el.scrollTop;
-      const delta = current - lastScrollY;
-      markMoved(movedLabel, delta);
-      if (Math.abs(delta) < THRESHOLD) return;
-
-      applyVisibility(current, delta, setVisible);
-      lastScrollY = current;
+    const onScroll = () => {
+      lastScrollY = onScrollDelta(el.scrollTop, lastScrollY);
     };
 
-    el.addEventListener('scroll', handleScroll, { passive: true });
-    return () => el.removeEventListener('scroll', handleScroll);
-  }, [setVisible]);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
     <ColumnBody
@@ -104,7 +105,7 @@ function FreshScroll() {
       subsLabel={subsLabel}
       movedLabel={movedLabel}
       visible={visible}
-      note="обработчик внутри эффекта, в зависимостях только setVisible. Шапка прячется, слушатель тот же."
+      note="useEffectEvent вызывает свежий обработчик. В зависимостях эффекта его нет — слушатель один, прошлая позиция не обнуляется."
       code={afterCode}
     />
   );
@@ -168,21 +169,23 @@ useEffect(() => {
   return () => el.removeEventListener('scroll', onScroll);
 }, [handleScroll]);`;
 
-const afterCode = `useEffect(() => {
+const afterCode = `const onScrollDelta = useEffectEvent((current, last) => {
+  const delta = current - last;
+  if (Math.abs(delta) < THRESHOLD) return last;
+  setVisible(delta < 0);
+  return current;
+});
+
+useEffect(() => {
   let lastScrollY = el.scrollTop;
 
-  const handleScroll = () => {
-    const current = el.scrollTop;
-    const delta = current - lastScrollY;
-    if (Math.abs(delta) < THRESHOLD) return;
-
-    setVisible(delta < 0);
-    lastScrollY = current;
+  const onScroll = () => {
+    lastScrollY = onScrollDelta(el.scrollTop, lastScrollY);
   };
 
-  el.addEventListener('scroll', handleScroll);
-  return () => el.removeEventListener('scroll', handleScroll);
-}, [setVisible]);`;
+  el.addEventListener('scroll', onScroll);
+  return () => el.removeEventListener('scroll', onScroll);
+}, []);`;
 
 const MAX_NEWS = 12;
 
@@ -342,7 +345,7 @@ export default function EffectEventPage() {
       <Compare
         title="useEffectEvent"
         purpose="Подписка живёт одна, а данные внутри неё всегда свежие. Для длительных подписок, которые нельзя создавать заново на каждый рендер."
-        lead="Прокрути блок. Слева слушатель создаётся заново, когда шапка прячется. Справа он один: setVisible стабильный, прошлая позиция живёт внутри эффекта."
+        lead="Прокрути блок. Слева handleScroll в зависимостях — шапка спряталась, слушатель новый. Справа useEffectEvent: слушатель один, прошлая позиция не обнуляется."
         before={<LegacyScroll />}
         after={<FreshScroll />}
       />
