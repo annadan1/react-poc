@@ -1,9 +1,11 @@
 'use client';
 
-import { Activity, useEffect, useRef, useState } from 'react';
+import { Activity, useEffect, useState } from 'react';
 import { Compare } from '../compare';
 
-function TabBody({ name }: { name: string }) {
+const NAMES = ['План 1', 'План 2'];
+
+function TabPanel({ name }: { name: string }) {
   const [text, setText] = useState('');
   const [seconds, setSeconds] = useState(0);
 
@@ -15,6 +17,7 @@ function TabBody({ name }: { name: string }) {
   return (
     <div className="panel">
       <p className="hint">{name}</p>
+      <p className="meter">секунд на вкладке: {seconds}</p>
       <input
         value={text}
         placeholder="напиши и уйди на другую вкладку"
@@ -27,93 +30,66 @@ function TabBody({ name }: { name: string }) {
 function BeforeTabs() {
   "use no memo";
   const [active, setActive] = useState(0);
-  const names = ['План 1', 'План 2'];
 
   return (
     <>
-      <p className="hint">В дереве только активная вкладка. Уход с неё уничтожает текст.</p>
+      <p className="hint">В дереве только активная вкладка. Уход уничтожает текст и секундомер.</p>
       <div className="tabs">
-        {names.map((name, index) => (
+        {NAMES.map((name, index) => (
           <button key={name} type="button" data-on={index === active} onClick={() => setActive(index)}>
             {name}
           </button>
         ))}
       </div>
-      <TabBody key={active} name={names[active]} />
+      <TabPanel key={active} name={NAMES[active]} />
+      <pre>{beforeCode}</pre>
     </>
   );
 }
 
 function AfterTabs() {
   const [active, setActive] = useState(0);
-  const [alive, setAlive] = useState<[boolean, boolean]>([true, false]);
-  const names = ['План 1', 'План 2'];
-  const aliveRef = useRef(setAlive);
-  aliveRef.current = setAlive;
 
   return (
     <>
-      <p className="hint">
-        Обе вкладки в дереве. Скрытая хранит текст
-      </p>
+      <p className="hint">Обе вкладки в дереве. Скрытая хранит текст, а её таймер не тикает.</p>
       <div className="tabs">
-        {names.map((name, index) => (
+        {NAMES.map((name, index) => (
           <button key={name} type="button" data-on={index === active} onClick={() => setActive(index)}>
             {name}
           </button>
         ))}
       </div>
-      {names.map((name, index) => (
+      {NAMES.map((name, index) => (
         <Activity key={name} mode={index === active ? 'visible' : 'hidden'}>
-          <TrackedTab
-            name={name}
-            onAlive={next => {
-              aliveRef.current(current => {
-                const copy: [boolean, boolean] = [current[0], current[1]];
-                copy[index] = next;
-                return copy;
-              });
-            }}
-          />
+          <TabPanel name={name} />
         </Activity>
       ))}
+      <pre>{afterCode}</pre>
     </>
   );
 }
 
-function TrackedTab({ name, onAlive }: { name: string; onAlive: (alive: boolean) => void }) {
-  const onAliveRef = useRef(onAlive);
-  onAliveRef.current = onAlive;
-  const [text, setText] = useState('');
-  const [seconds, setSeconds] = useState(0);
+const beforeCode = `const [active, setActive] = useState(0);
 
-  useEffect(() => {
-    onAliveRef.current(true);
-    const id = window.setInterval(() => setSeconds(value => value + 1), 1000);
-    return () => {
-      onAliveRef.current(false);
-      window.clearInterval(id);
-    };
-  }, []);
+{/* В дереве только активная вкладка */}
+<TabPanel key={active} name={names[active]} />`;
 
-  return (
-    <div className="panel">
-      <p className="hint">{name}</p>
-      <input
-        value={text}
-        placeholder="напиши и уйди на другую вкладку"
-        onChange={event => setText(event.target.value)}
-      />
-    </div>
-  );
-}
+const afterCode = `{names.map((name, index) => (
+  <Activity
+    key={name}
+    mode={index === active ? 'visible' : 'hidden'}
+  >
+    <TabPanel name={name} />
+  </Activity>
+))}`;
 
 export default function ActivityPage() {
   return (
     <Compare
       title="Activity"
-      purpose="Прячет блок, но не уничтожает его. Текст и состояние остаются"
-      lead="Напиши что-нибудь, открой вторую вкладку, потом вернись. Слева поле пустое. Справа текст на месте"
+      purpose="Прячет блок, но не уничтожает его. Текст и состояние остаются, а эффекты скрытой вкладки останавливаются."
+      lead="Напиши текст, подожди пару секунд и открой вторую вкладку, потом вернись. Слева поле пустое и секундомер с нуля. Справа текст на месте, секунды не сбросились, а пока вкладка была скрыта — не тикали."
       before={<BeforeTabs />}
       after={<AfterTabs />}
     />
