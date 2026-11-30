@@ -1,0 +1,31 @@
+{
+  "name": "react-poc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint \"app/**/*.{ts,tsx}\""
+  },
+  "dependencies": {
+    "next": "~16.2.6",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@stylistic/eslint-plugin": "5.8.0",
+    "@types/node": "20.19.25",
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.6",
+    "babel-plugin-react-compiler": "1.0.0",
+    "eslint": "9.39.2",
+    "eslint-config-next": "~16.2.6",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.6"
+  }
+}
