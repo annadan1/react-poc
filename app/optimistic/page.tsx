@@ -62,13 +62,13 @@ function BeforeForm() {
     try {
       const saved = await deliver(text);
       setMessages(current => [...current, saved]);
-      setSending(null);
     }
     catch (reason) {
       const message = reason instanceof Error ? reason.message : 'Не удалось отправить';
       setError(message);
     }
     finally {
+      setSending(null);
       form.reset();
     }
   };
@@ -79,7 +79,7 @@ function BeforeForm() {
 
   return (
     <>
-      <p className="hint">Два стейта: список и отдельно «отправка...». При 500 вторую строку забыли убрать.</p>
+      <p className="hint">Сразу после отправки рендерим сами заглушку, в данном случае строку «отправка...». Когда бэк ответил — убираем её вручную и добавляем сообщение, либо показываем ошибку. Если не убрали сами - заглушка так и останется</p>
       <MessageList messages={shown} />
       {error ? <p className="banner bad">{error}</p> : null}
       <form className="form-demo" onSubmit={send}>
@@ -119,7 +119,7 @@ function AfterForm() {
 
   return (
     <>
-      <p className="hint">Пока запрос идёт, в списке строка «отправка...». Ответ с бэка её заменяет. При 500 в список ничего не пишем, и строка пропадает.</p>
+      <p className="hint">useOptimistic показывает заглушку, в данном случае строка «отправка...», пока ждём ответ. Если пришел ок — заглушка заменяется принятым сообщением. Если ошибка — заглушка просто исчезает.</p>
       <MessageList messages={shown} />
       {error ? <p className="banner bad">{error}</p> : null}
       <form className="form-demo" action={send}>
@@ -133,6 +133,7 @@ function AfterForm() {
 
 const beforeCode = `const [messages, setMessages] = useState([]);
 const [sending, setSending] = useState(null);
+const [error, setError] = useState('');
 
 async function send(event) {
   event.preventDefault();
@@ -144,17 +145,18 @@ async function send(event) {
   try {
     const saved = await deliver(text);
     setMessages(current => [...current, saved]);
-    setSending(null);
   }
   catch (reason) {
     setError(reason.message);
   }
   finally {
+    setSending(null);
     form.reset();
   }
 }`;
 
 const afterCode = `const [messages, setMessages] = useState([]);
+const [error, setError] = useState('');
 const [shown, addSending] = useOptimistic(
   messages,
   (list, text) => [...list, { text, sending: true }],
