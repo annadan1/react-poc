@@ -1,23 +1,16 @@
 'use client';
 
-import { Activity, useEffect, useState } from 'react';
+import { Activity, useState } from 'react';
 import { Compare } from '../compare';
 
 const NAMES = ['План 1', 'План 2'];
 
 function TabPanel({ name }: { name: string }) {
   const [text, setText] = useState('');
-  const [seconds, setSeconds] = useState(0);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setSeconds(value => value + 1), 1000);
-    return () => window.clearInterval(id);
-  }, []);
 
   return (
     <div className="panel">
       <p className="hint">{name}</p>
-      <p className="meter">секунд на вкладке: {seconds}</p>
       <input
         value={text}
         placeholder="напиши и уйди на другую вкладку"
@@ -33,7 +26,7 @@ function BeforeTabs() {
 
   return (
     <>
-      <p className="hint">В дереве только активная вкладка. Уход уничтожает текст и секундомер.</p>
+      <p className="hint">В дереве только активная вкладка. Уход уничтожает текст.</p>
       <div className="tabs">
         {NAMES.map((name, index) => (
           <button key={name} type="button" data-on={index === active} onClick={() => setActive(index)}>
@@ -52,7 +45,7 @@ function AfterTabs() {
 
   return (
     <>
-      <p className="hint">Обе вкладки в дереве. Скрытая хранит текст, а её таймер не тикает.</p>
+      <p className="hint">Обе вкладки в дереве. Скрытая хранит текст.</p>
       <div className="tabs">
         {NAMES.map((name, index) => (
           <button key={name} type="button" data-on={index === active} onClick={() => setActive(index)}>
@@ -88,8 +81,8 @@ export default function ActivityPage() {
   return (
     <Compare
       title="Activity"
-      purpose="Прячет блок, но не уничтожает его. Текст и состояние остаются, а эффекты скрытой вкладки останавливаются."
-      lead="Напиши текст, подожди пару секунд и открой вторую вкладку, потом вернись. Слева поле пустое и секундомер с нуля. Справа текст на месте, секунды не сбросились, а пока вкладка была скрыта — не тикали."
+      purpose="Прячет блок, но не уничтожает его. Текст и состояние остаются."
+      lead="Напиши текст и открой вторую вкладку, потом вернись. Слева поле пустое. Справа текст на месте."
       before={<BeforeTabs />}
       after={<AfterTabs />}
     />
