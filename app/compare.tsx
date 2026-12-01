@@ -2,12 +2,14 @@ export function Compare({
   title,
   purpose,
   lead,
+  beforeCols,
   before,
   after,
 }: {
   title: string;
   purpose: string;
   lead: string;
+  beforeCols?: React.ReactNode;
   before: React.ReactNode;
   after: React.ReactNode;
 }) {
@@ -16,6 +18,7 @@ export function Compare({
       <h1>{title}</h1>
       <p className="purpose">{purpose}</p>
       <p className="lead">{lead}</p>
+      {beforeCols}
       <div className="cols">
         <section className="col col-before">
           <h2>Было</h2>
